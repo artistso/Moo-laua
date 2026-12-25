@@ -63,19 +63,36 @@ jobs:
           echo "sdkmanager: $SDKMANAGER"
           "$SDKMANAGER" --version || true
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-          LIST="$("$SDKMANAGER" --list 2>/dev/null || true)"
-          PLAT="$(echo "$LIST" | grep -oE 'platforms;android-[0-9]+' | sed 's/.*android-//' | sort -n | awk '$1<=37' | tail -n 1)"
-          [ -z "$PLAT" ] && PLAT=37
-          BT=""
-          for cand in 37.0.0 "${PLAT}.0.0" 36.0.0 35.0.0; do
-            if echo "$LIST" | grep -q "build-tools;${cand}"; then BT="$cand"; break; fi
-          done
-          [ -z "$BT" ] && BT="37.0.0"
-          echo "::notice title=Android SDK::Installing platforms;android-${PLAT} + build-tools;${BT} + platform-tools"
-          if ! "$SDKMANAGER" "platforms;android-${PLAT}" "build-tools;${BT}" "platform-tools" > /tmp/sdk-install.log 2>&1; then
-            echo "::error title=SDK install failed::$(tail -n 30 /tmp/sdk-install.log | tr '\n' ' ' | cut -c1-3500)"
+          fail_with_log() {
+            local msg
+            msg="$(tail -c 3500 "$1" | tr '\r\n' '  ' | sed 's/%/%25/g; s/  */ /g')"
+            echo "::error title=$2::${msg}"
             exit 1
+          }
+          # Prefer what the runner image already has installed (fast, no downloads)
+          PLAT="$(ls "$SDK_ROOT/platforms" 2>/dev/null | sed -n 's/^android-//p' | sort -n | awk '$1<=37' | tail -n 1)"
+          BT=""
+          if [ -d "$SDK_ROOT/build-tools/${PLAT}.0.0" ]; then BT="${PLAT}.0.0"; fi
+          if [ -z "$BT" ]; then
+            BT="$(ls "$SDK_ROOT/build-tools" 2>/dev/null | sort -V | tail -n 1)"
           fi
+          if [ -z "$PLAT" ] || [ -z "$BT" ]; then
+            # Fall back to whatever sdkmanager's remote repository offers
+            LIST="$("$SDKMANAGER" --list 2>/dev/null || true)"
+            [ -z "$PLAT" ] && PLAT="$(echo "$LIST" | grep -oE 'platforms;android-[0-9]+' | sed 's/.*android-//' | sort -n | awk '$1<=37' | tail -n 1)"
+            [ -z "$PLAT" ] && PLAT=37
+            if [ -z "$BT" ]; then
+              for cand in 37.0.0 "${PLAT}.0.0" 36.0.0 35.0.0; do
+                if echo "$LIST" | grep -q "build-tools;${cand}"; then BT="$cand"; break; fi
+              done
+              [ -z "$BT" ] && BT="37.0.0"
+            fi
+          fi
+          echo "::notice title=Android SDK::Using platforms;android-${PLAT} + build-tools;${BT}"
+          # Install only missing pieces, one by one so failures are attributable
+          [ -d "$SDK_ROOT/platforms/android-${PLAT}" ] || { "$SDKMANAGER" "platforms;android-${PLAT}" > /tmp/sdk-plat.log 2>&1 || fail_with_log /tmp/sdk-plat.log "platform android-${PLAT} install failed"; }
+          [ -d "$SDK_ROOT/build-tools/${BT}" ] || { "$SDKMANAGER" "build-tools;${BT}" > /tmp/sdk-bt.log 2>&1 || fail_with_log /tmp/sdk-bt.log "build-tools ${BT} install failed"; }
+          [ -d "$SDK_ROOT/platform-tools" ] || { "$SDKMANAGER" "platform-tools" > /tmp/sdk-pt.log 2>&1 || fail_with_log /tmp/sdk-pt.log "platform-tools install failed"; }
           if [ "$PLAT" != "37" ]; then
             sed -i -E "s/compileSdkVersion\\s*=\\s*37/compileSdkVersion = ${PLAT}/; s/targetSdkVersion\\s*=\\s*37/targetSdkVersion = ${PLAT}/" android/variables.gradle
             echo "::warning title=SDK fallback::android-37 not offered by sdkmanager; building against android-${PLAT} instead (variables.gradle patched in this run only)"
