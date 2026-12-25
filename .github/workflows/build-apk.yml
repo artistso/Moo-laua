@@ -37,15 +37,40 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Set up Android SDK (platform 37 / build-tools 37)
+      - name: Set up Android SDK command-line tools
         uses: android-actions/setup-android@v3
-        with:
-          packages: "platforms;android-37 build-tools;37.0.0 platform-tools"
+
+      - name: Install Android SDK packages (platform 37 preferred, resilient fallback)
+        shell: bash
+        run: |
+          set -u
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+          echo "sdkmanager: $SDKMANAGER"
+          "$SDKMANAGER" --version || true
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          LIST="$("$SDKMANAGER" --list 2>/dev/null || true)"
+          PLAT="$(echo "$LIST" | grep -oE 'platforms;android-[0-9]+' | sed 's/.*android-//' | sort -n | awk '$1<=37' | tail -n 1)"
+          [ -z "$PLAT" ] && PLAT=37
+          BT=""
+          for cand in 37.0.0 "${PLAT}.0.0" 36.0.0 35.0.0; do
+            if echo "$LIST" | grep -q "build-tools;${cand}"; then BT="$cand"; break; fi
+          done
+          [ -z "$BT" ] && BT="37.0.0"
+          echo "::notice title=Android SDK::Installing platforms;android-${PLAT} + build-tools;${BT} + platform-tools"
+          if ! "$SDKMANAGER" "platforms;android-${PLAT}" "build-tools;${BT}" "platform-tools" > /tmp/sdk-install.log 2>&1; then
+            echo "::error title=SDK install failed::$(tail -n 30 /tmp/sdk-install.log | tr '\n' ' ' | cut -c1-3500)"
+            exit 1
+          fi
+          if [ "$PLAT" != "37" ]; then
+            sed -i -E "s/compileSdkVersion\\s*=\\s*37/compileSdkVersion = ${PLAT}/; s/targetSdkVersion\\s*=\\s*37/targetSdkVersion = ${PLAT}/" android/variables.gradle
+            echo "::warning title=SDK fallback::android-37 not offered by sdkmanager; building against android-${PLAT} instead (variables.gradle patched in this run only)"
+          fi
+          "$SDKMANAGER" --list_installed | grep -E 'platforms;android|build-tools' || true
 
       - name: Install JS dependencies
         run: npm ci
