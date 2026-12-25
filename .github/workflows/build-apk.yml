@@ -42,14 +42,24 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Set up Android SDK command-line tools
-        uses: android-actions/setup-android@v3
-
+      # NOTE: android-actions/setup-android@v3 currently fails on ubuntu-latest
+      # images, but those images preinstall the SDK — locate it directly.
       - name: Install Android SDK packages (platform 37 preferred, resilient fallback)
         shell: bash
         run: |
           set -u
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+          SDK_ROOT=""
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk" /opt/android-sdk; do
+            [ -n "$d" ] || continue
+            if [ -n "$(find "$d" -name sdkmanager -type f 2>/dev/null | head -n 1)" ]; then SDK_ROOT="$d"; break; fi
+          done
+          if [ -z "$SDK_ROOT" ]; then
+            echo "::error title=Android SDK not found::No sdkmanager under ANDROID_HOME, /usr/local/lib/android/sdk, ~/Android/Sdk or /opt/android-sdk"
+            exit 1
+          fi
+          export ANDROID_HOME="$SDK_ROOT" ANDROID_SDK_ROOT="$SDK_ROOT"
+          echo "sdk.dir=$SDK_ROOT" > android/local.properties
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f | head -n 1)"
           echo "sdkmanager: $SDKMANAGER"
           "$SDKMANAGER" --version || true
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
