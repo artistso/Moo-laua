@@ -21,6 +21,10 @@ on:
       - "package-lock.json"
       - ".github/workflows/build-apk.yml"
 
+# contents: write lets the publish step commit apk/LAUA-debug.apk to the branch
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
