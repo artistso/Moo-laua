@@ -118,3 +118,23 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      # Deliver the APK through git so it is easy to fetch from restricted
+      # networks (artifact blobs are unreachable from some sandboxes).
+      # Commits apk/LAUA-debug.apk onto the triggering branch; token pushes
+      # never re-trigger workflows, and [skip ci] is belt-and-braces.
+      - name: Publish APK to branch (apk/LAUA-debug.apk)
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk/LAUA-debug.apk
+          git add -f apk/LAUA-debug.apk
+          if git diff --cached --quiet; then
+            echo "APK unchanged since last build; nothing to publish."
+            exit 0
+          fi
+          git commit -m "CI: built LAUA-debug.apk (run ${GITHUB_RUN_ID}) [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "::notice title=APK published::apk/LAUA-debug.apk committed to ${GITHUB_REF_NAME}"
