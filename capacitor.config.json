@@ -1,0 +1,14 @@
+{
+  "appId": "com.moolaua.laua",
+  "appName": "LAUA",
+  "webDir": "dist",
+  "backgroundColor": "#07304a",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": true
+  }
+}

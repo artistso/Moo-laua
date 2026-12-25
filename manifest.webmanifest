@@ -1,0 +1,17 @@
+{
+  "name": "LAUA — Legends of the Azure Luau",
+  "short_name": "LAUA",
+  "description": "120Hz tropical arena twin-stick. Defend Moo's luau from coconut crabs and storm spirits. Built for Galaxy Tab S10 Ultra & S12 Ultra.",
+  "id": "./index.html",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07304a",
+  "theme_color": "#ff8c42",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

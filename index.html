@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07304a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>LAUA — Legends of the Azure Luau</title>
+<meta name="description" content="A 120Hz tropical arena twin-stick game built for Galaxy Tab S10 Ultra & Tab S12 Ultra. Defend Moo's luau from coconut crabs and storm spirits.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./css/main.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+  <div id="touchLayer" aria-label="Game touch surface"></div>
+
+  <div id="vignette"></div>
+  <div id="hurtFlash"></div>
+  <div id="novaFlash"></div>
+
+  <!-- virtual sticks -->
+  <div id="stickMove" class="stick"><div class="nub"></div></div>
+  <div id="stickAim" class="stick aim"><div class="nub"></div></div>
+
+  <!-- in-game HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-left">
+      <div class="pill hp-pill">
+        <span class="hp-heart">♥</span>
+        <div class="bar hp-bar"><div id="hpBarFill"></div></div>
+        <span id="hpText">100</span>
+      </div>
+      <div class="pill special-pill" id="specialPill">
+        <span class="sp-icon">☀</span>
+        <div class="bar sp-bar"><div id="specialFill"></div></div>
+        <span id="specialPct">0%</span>
+      </div>
+    </div>
+
+    <div class="hud-center">
+      <div id="waveText">WAVE 1</div>
+      <div id="bossBarWrap" class="hidden">
+        <div id="bossName">★ KING COCONUT ★</div>
+        <div class="bar boss-bar"><div id="bossBarFill"></div></div>
+      </div>
+      <div id="comboWrap" class="hidden"><span id="comboText">x2</span><div class="bar combo-bar"><div id="comboFill"></div></div></div>
+    </div>
+
+    <div class="hud-right">
+      <div class="pill score-pill"><span id="scoreText">0</span></div>
+      <div class="pill coco-pill" title="Coconuts — spend them healing between waves"><span style="color:#d29a5b">●</span> <span id="cocoText">0</span></div>
+      <div class="hud-btns">
+        <button id="btnPerf" class="icon-btn" title="Performance overlay">◉</button>
+        <button id="btnMute" class="icon-btn" title="Mute (M)">♪</button>
+        <button id="btnFull" class="icon-btn" title="Fullscreen (F)">⛶</button>
+        <button id="btnPause" class="icon-btn" title="Pause (P / Esc)">❚❚</button>
+      </div>
+    </div>
+
+    <canvas id="minimapCanvas" width="220" height="132"></canvas>
+
+    <div id="perfPanel" class="hidden">
+      <div class="perf-row"><span>FPS</span><b id="perfFps">—</b></div>
+      <div class="perf-row"><span>Frame</span><b id="perfMs">—</b></div>
+      <div class="perf-row"><span>Render scale</span><b id="perfScale">—</b></div>
+      <div class="perf-row"><span>Backing res</span><b id="perfRes">—</b></div>
+      <div class="perf-row"><span>Sprites</span><b id="perfSprites">—</b></div>
+      <div class="perf-row"><span>GPU</span><b id="perfGpu">—</b></div>
+    </div>
+
+    <div id="hintBar" class="hidden"></div>
+  </div>
+
+  <!-- action buttons (touch / pen / mouse) -->
+  <div id="actionBtns" class="hidden">
+    <button id="btnSpecial" class="action-btn special-btn"><span class="ab-icon">☀</span><small>SUN</small></button>
+    <button id="btnDash" class="action-btn"><span class="ab-icon">»</span><small>DASH</small></button>
+  </div>
+
+  <!-- wave banner + toast -->
+  <div id="waveBanner" class="hidden"><div id="bannerTitle">WAVE 1</div><div id="bannerSub">Crabby Arrival</div></div>
+  <div id="toast" class="hidden"></div>
+
+  <!-- TITLE -->
+  <section id="screenTitle" class="screen">
+    <div class="title-wrap">
+      <div class="logo-eyebrow">★ MOO PRESENTS ★</div>
+      <h1 class="logo">LAUA</h1>
+      <div class="logo-sub">Legends of the <span>Azure Luau</span></div>
+      <p class="tagline">Moo the cow is throwing the island's biggest luau — but storm spirits and coconut crabs want to crash it. Twin-stick poi battles, S&nbsp;Pen charged shots, sun-ring specials and one very dramatic crab king.</p>
+      <button id="btnPlay" class="big-btn">▶&nbsp; START THE LUAU</button>
+      <div class="title-row">
+        <button id="btnHow" class="ghost-btn">How to play</button>
+        <button id="btnSettings" class="ghost-btn">Settings</button>
+      </div>
+      <div id="bestTitle" class="best-line hidden"></div>
+      <div id="deviceBadge" class="device-badge">Detecting display…</div>
+      <div class="title-controls-hint">
+        Touch twin-sticks · Mouse aim + click · WASD + mouse · Controller supported · S Pen hover aim &amp; pressure shots
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW TO PLAY -->
+  <section id="screenHow" class="screen hidden">
+    <div class="panel how-panel">
+      <h2>How to play</h2>
+      <div class="how-grid">
+        <div><b>Move</b><span>Left thumb stick (drag anywhere left), WASD / arrows, or left gamepad stick.</span></div>
+        <div><b>Aim &amp; fire</b><span>Right thumb stick, mouse (hold click), or right gamepad stick fires poi balls.</span></div>
+        <div><b>S Pen</b><span>Hover to aim without touching. Press harder for charged shots — pressure boosts damage &amp; poi size.</span></div>
+        <div><b>Dash</b><span>DASH button, Shift / K, or gamepad A. You are invincible mid-dash — dodge through crabs.</span></div>
+        <div><b>Sun Special</b><span>When the sun meter is full, smash the ☀ button (E / L): huge ring, big damage + slow-mo.</span></div>
+        <div><b>Pickups</b><span>Coconuts (brown dots) heal between waves · pineapples = score · ♥ feast bowls heal · ★ stars charge the sun.</span></div>
+        <div><b>Upgrades</b><span>Clear a wave, pick 1 of 3 luau upgrades. Kill fast to build your combo multiplier (up to ×8).</span></div>
+        <div><b>Boss</b><span>Every 5th wave: King Coconut. Dodge his radial bursts, bait his charge, watch the telegraph flash.</span></div>
+      </div>
+      <button id="btnHowBack" class="big-btn small">Got it!</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="screenSettings" class="screen hidden">
+    <div class="panel settings-panel">
+      <h2>Settings</h2>
+      <label class="set-row"><span>Graphics quality</span>
+        <select id="selQuality">
+          <option value="auto">Auto (recommended)</option>
+          <option value="ultra">Ultra — native res</option>
+          <option value="high">High</option>
+          <option value="balanced">Balanced</option>
+        </select>
+      </label>
+      <label class="set-row"><span>Target refresh</span>
+        <select id="selTargetFps">
+          <option value="120">120 fps</option>
+          <option value="90">90 fps</option>
+          <option value="60">60 fps</option>
+          <option value="30">30 fps</option>
+        </select>
+      </label>
+      <label class="set-row check"><span>Adaptive resolution</span><input type="checkbox" id="chkAdaptive" checked></label>
+      <label class="set-row check"><span>Screen shake &amp; flashes</span><input type="checkbox" id="chkShake" checked></label>
+      <label class="set-row check"><span>Show performance overlay</span><input type="checkbox" id="chkPerf"></label>
+      <label class="set-row"><span>Music volume</span><input type="range" id="volMusic" min="0" max="100" value="80"></label>
+      <label class="set-row"><span>SFX volume</span><input type="range" id="volSfx" min="0" max="100" value="90"></label>
+      <p class="set-note">Auto quality starts at your display's native resolution and steps down only if frame time slips — on Tab S10/S12 Ultra it will hunt for a locked 120 fps. Settings save automatically.</p>
+      <button id="btnSettingsBack" class="big-btn small">Done</button>
+    </div>
+  </section>
+
+  <!-- PAUSE -->
+  <section id="screenPause" class="screen hidden">
+    <div class="panel pause-panel">
+      <h2>Paused</h2>
+      <p class="pause-sub">The luau holds its breath…</p>
+      <button id="btnResume" class="big-btn">▶ Resume</button>
+      <button id="btnRestartP" class="ghost-btn">Restart run</button>
+      <button id="btnSettingsP" class="ghost-btn">Settings</button>
+      <button id="btnQuitTitle" class="ghost-btn danger">Quit to title</button>
+    </div>
+  </section>
+
+  <!-- UPGRADE -->
+  <section id="screenUpgrade" class="screen hidden">
+    <div class="upgrade-wrap">
+      <h2 id="waveClearTitle">Wave cleared!</h2>
+      <p class="upgrade-sub">Choose a luau upgrade — the feast goes on.</p>
+      <div id="upgradeCards"></div>
+      <button id="btnHealCoco" class="ghost-btn">♥ Heal 35 — cost <span id="healCostTxt">12</span> coconuts (<span id="healCocoHave">0</span> owned)</button>
+    </div>
+  </section>
+
+  <!-- GAME OVER -->
+  <section id="screenOver" class="screen hidden">
+    <div class="panel over-panel">
+      <h2 class="over-title">The luau ends…</h2>
+      <div id="newBestBadge" class="new-best hidden">★ NEW BEST! ★</div>
+      <div class="final-grid">
+        <div><span>Score</span><b id="finalScore">0</b></div>
+        <div><span>Wave</span><b id="finalWave">1</b></div>
+        <div><span>Bonks</span><b id="finalKills">0</b></div>
+        <div><span>Time</span><b id="finalTime">0:00</b></div>
+      </div>
+      <button id="btnAgain" class="big-btn">↻ Party again</button>
+      <button id="btnTitle2" class="ghost-btn">Back to title</button>
+    </div>
+  </section>
+
+  <div id="webglError" class="screen hidden">
+    <div class="panel">
+      <h2>WebGL unavailable</h2>
+      <p>LAUA needs WebGL to render its 120 fps beach. Please try a modern browser with hardware acceleration enabled.</p>
+    </div>
+  </div>
+</div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+name: Build LAUA APK
+
+# Builds a sideloadable debug APK (signed with the debug key) and uploads it
+# as a workflow artifact. Debug because it installs anywhere without a
+# release keystore; see docs/APK_BUILD.md for signed release builds.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/4bcdbf76-moo-laua
+      - main
+    paths:
+      - "js/**"
+      - "css/**"
+      - "index.html"
+      - "manifest.webmanifest"
+      - "icons/**"
+      - "android/**"
+      - "capacitor.config.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-apk.yml"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 24 (Capacitor 9 CLI requirement)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK (platform 37 / build-tools 37)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-37 build-tools;37.0.0 platform-tools"
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Sync web build into the Android project
+        run: npm run cap:sync
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAUA-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
