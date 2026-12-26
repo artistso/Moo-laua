@@ -17,6 +17,19 @@ Moo the cow is hosting the island's biggest luau — but storm spirits, coconut 
 
 Both tablets share the same 16:10 panel, so LAUA is designed landscape-first around it: HUD clusters sit left/right of the top-center notch (safe-area aware), the minimap lives top-right, and quality **Auto** starts at native resolution and adapts only if frame time slips.
 
+## Also inside: Dice Milk 🥛
+
+**A RimWorld-style colony-survival sim** (`dice-milk.html`, linked from the LAUA title screen), sharing the same zero-dependency WebGL/Capacitor pipeline and the same APK.
+
+Colonists are stranded on a procedurally generated frontier planet in a distant-future-past where nothing outruns light and societies sit anywhere from Neolithic to machine-god. Direct them indirectly: set job priorities, order chopping/farming/hunting/building, and draft them for combat behind cover. Feed, rest, clothe and entertain them or watch the mood meter (and the fire-starting) spiral. Tame grazers, boars — and the cats Sonshine & Orbit — who follow, haul and breed.
+
+- **3 scenarios** (Crashlanded ×3, Tribal ×5, Rich Explorers ×2), **3 storytellers** (Sister Cassandra's classic tension curve, Monica Meadows' gentle downtime, Randy Ramble's pure chaos), **7 difficulties** incl. fully custom, and **Commitment permadeath** vs reload-anytime saves.
+- **Research tree** from Planting to Shipbuilding/Astrogation; electricity, turrets, hospitals, tailoring.
+- **Events**: raids, traders (buy Hotfudge map pieces!), wanderer rescues, meteor debris, disease, cold snaps, volcanic winters, gifts, wildfire.
+- **Five endings**: build & defend your own spaceship through a 15-day startup · repair a broken ship with the help of a friendly cookie · host the High Stellarch of the Dunkening for 3 days · sell/compile map pieces for the HOTFUDGE AI and defend the upload · wake Lloyd at the southern monolith and hold the crater.
+
+Run it with `npm run dev`, then open `http://localhost:8080/dice-milk.html`.
+
 ## Play it
 
 ### Instant (desktop or tablet browser)

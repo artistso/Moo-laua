@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d2f45">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Dice Milk — a frontier colony tale</title>
+<meta name="description" content="Dice Milk: defend stranded colonists on a procedural frontier planet. Farm, research, build a spaceship (or wake Lloyd) under three storytellers.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="stylesheet" href="./css/dice-milk.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="world"></canvas>
+
+  <!-- top bar -->
+  <header id="topbar">
+    <div class="tb-left">
+      <div class="tb-logo">DICE <span>MILK</span></div>
+      <div id="colonyClock">
+        <div id="clockDay">Day 1</div>
+        <div id="clockHour">06:00</div>
+      </div>
+      <div class="speed-btns">
+        <button id="btnPause" title="Pause (Space)">❚❚</button>
+        <button id="btnPlay1" class="on" title="Normal speed (1)">▶</button>
+        <button id="btnPlay2" title="Fast (2)">▶▶</button>
+        <button id="btnPlay3" title="Very fast (3)">▶▶▶</button>
+      </div>
+    </div>
+    <div class="tb-resources" id="resourcesBar"></div>
+    <div class="tb-right">
+      <button id="btnResearch" class="tb-btn">Research</button>
+      <button id="btnGoals" class="tb-btn">Endings</button>
+      <button id="btnHelp" class="tb-btn">Help</button>
+      <button id="btnSave" class="tb-btn">Save</button>
+      <button id="btnLoad" class="tb-btn">Load</button>
+      <button id="btnMenu" class="tb-btn">Menu</button>
+    </div>
+  </header>
+
+  <!-- pawn roster -->
+  <div id="roster"></div>
+
+  <!-- left toolbar -->
+  <nav id="toolbar">
+    <div class="tool-group-label">Orders</div>
+    <button class="tool-btn on" data-tool="select"><span class="tb-ic">➤</span><span>Select / Pan</span></button>
+    <button class="tool-btn" data-tool="chop"><span class="tb-ic">☓</span><span>Chop</span></button>
+    <button class="tool-btn" data-tool="harvest"><span class="tb-ic">✿</span><span>Harvest</span></button>
+    <button class="tool-btn" data-tool="hunt"><span class="tb-ic">◎</span><span>Hunt</span></button>
+    <button class="tool-btn" data-tool="cancel"><span class="tb-ic">⌫</span><span>Cancel</span></button>
+    <div class="tool-group-label">Build</div>
+    <button class="tool-btn" data-tool="build"><span class="tb-ic">▦</span><span>Structures</span></button>
+    <button class="tool-btn" data-tool="ship"><span class="tb-ic">▲</span><span>Ship parts</span></button>
+    <button class="tool-btn" data-tool="stockpile"><span class="tb-ic">▤</span><span>Stockpile</span></button>
+    <button class="tool-btn" data-tool="farm"><span class="tb-ic">≋</span><span>Farm plot</span></button>
+    <div class="tool-group-label">Colony</div>
+    <button class="tool-btn" id="btnDraftAll"><span class="tb-ic">⚔</span><span id="draftAllLabel">Draft all</span></button>
+    <button class="tool-btn" id="btnCenter"><span class="tb-ic">⌂</span><span>Center home</span></button>
+  </nav>
+
+  <!-- build palette -->
+  <div id="buildMenu" class="hidden"></div>
+
+  <!-- alerts + log -->
+  <div id="alerts"></div>
+  <div id="logPanel" class="hidden">
+    <div class="log-head"><span>Colony chronicle</span><button id="btnCloseLog">✕</button></div>
+    <div id="logList"></div>
+  </div>
+  <button id="btnLog" class="fab-btn">Chronicle</button>
+
+  <!-- inspector -->
+  <aside id="inspector" class="hidden">
+    <div class="insp-head">
+      <div id="inspTitle">Colonist</div>
+      <button id="btnCloseInsp">✕</button>
+    </div>
+    <div id="inspBody"></div>
+  </aside>
+
+  <div id="toast" class="hidden"></div>
+
+  <!-- SETUP -->
+  <section id="setupScreen" class="screen">
+    <div class="setup-wrap">
+      <div class="setup-logo-eyebrow">★ A FRONTIER COLONY TALE ★</div>
+      <h1 class="setup-logo">DICE MILK</h1>
+      <p class="setup-tag">In the distant past-future, humanity sprawls across the Milky Way but nothing outruns light. Worlds drift apart: some crowned with machine gods, some sunk back to stone tools. Your colonists are stranded on one lawless frontier planet — survive it, and leave by whatever ending you can build.</p>
+
+      <div class="setup-grid">
+        <div class="setup-col">
+          <h3>Colony</h3>
+          <label class="set-line">Name <input id="inColonyName" type="text" value="New Dice Milk" maxlength="28"></label>
+          <label class="set-line">World seed <span id="seedText" class="seed-val"></span> <button id="btnRerollSeed" class="mini-btn" type="button">Reroll</button></label>
+          <h3>Scenario</h3>
+          <div id="scenarioCards" class="card-col"></div>
+        </div>
+        <div class="setup-col">
+          <h3>Storyteller</h3>
+          <div id="storytellerCards" class="card-col"></div>
+          <h3>Difficulty</h3>
+          <div id="difficultyWrap">
+            <select id="selDifficulty"></select>
+            <div id="customSliders" class="hidden">
+              <label class="set-line">Threat <input id="rngThreat" type="range" min="0" max="300" value="100"><span id="valThreat">1.0×</span></label>
+              <label class="set-line">Event frequency <input id="rngFreq" type="range" min="30" max="250" value="100"><span id="valFreq">1.0×</span></label>
+              <label class="set-line">Good events <input id="rngPositive" type="range" min="20" max="300" value="100"><span id="valPositive">1.0×</span></label>
+            </div>
+          </div>
+          <h3>Save mode</h3>
+          <div class="save-mode-row">
+            <button class="save-mode-btn on" data-savemode="reload" type="button"><b>Reload anytime</b><span>Save &amp; load freely. Undo your mistakes.</span></button>
+            <button class="save-mode-btn" data-savemode="commitment" type="button"><b>Commitment</b><span>Permadeath. Autosave only — every death is forever.</span></button>
+          </div>
+        </div>
+      </div>
+      <button id="btnStartGame" class="big-btn">▶ &nbsp;Found the colony</button>
+      <div class="setup-foot">
+        <button id="btnContinue" class="ghost-btn hidden" type="button">Continue saved colony</button>
+        <a class="ghost-btn link-btn" href="./index.html">← Back to LAUA (arena mode)</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESEARCH MODAL -->
+  <section id="researchScreen" class="screen hidden">
+    <div class="modal-panel wide">
+      <div class="modal-head"><h2>Research</h2><button class="close-x" data-close="researchScreen">✕</button></div>
+      <p class="modal-sub">Colonists assigned to a <b>research bench</b> (Research work priority) progress the current project. From stone tools to starships.</p>
+      <div id="researchList"></div>
+    </div>
+  </section>
+
+  <!-- GOALS / ENDINGS MODAL -->
+  <section id="goalsScreen" class="screen hidden">
+    <div class="modal-panel wide">
+      <div class="modal-head"><h2>Endings — five roads off this world</h2><button class="close-x" data-close="goalsScreen">✕</button></div>
+      <div id="goalsList"></div>
+    </div>
+  </section>
+
+  <!-- HELP MODAL -->
+  <section id="helpScreen" class="screen hidden">
+    <div class="modal-panel">
+      <div class="modal-head"><h2>How to run a colony</h2><button class="close-x" data-close="helpScreen">✕</button></div>
+      <div class="help-grid">
+        <div><b>Goal</b><span>Keep colonists fed, rested and sane while working toward any of the five endings (see Endings panel).</span></div>
+        <div><b>Move camera</b><span>Drag with Select tool, WASD/arrows, mouse wheel or pinch to zoom. Tap a pawn, animal or building to inspect it.</span></div>
+        <div><b>Work</b><span>Colonists act on their own from the priority grid in their inspector (1 = do first … 5 = only if free, ✕ = never).</span></div>
+        <div><b>Orders</b><span>Chop marks trees, Harvest marks food, Hunt marks animals. Build via the Structures palette — costs are paid up-front, colonists then construct.</span></div>
+        <div><b>Needs &amp; mood</b><span>Hunger, rest, recreation, clothes and comfort feed the mood meter (dots over heads). Bad mood causes dazes, tantrums and fire-starting.</span></div>
+        <div><b>Drafting</b><span>Draft a pawn (inspector or Draft all) to control them in a fight: tap the ground to move, they shoot the nearest hostile. Cover (walls, sandbags, trees) cuts hit chance.</span></div>
+        <div><b>Animals</b><span>Sonshine &amp; Orbit the cats start as pets. Tame grazers/boars with Animals-work colonists + raw food. Tamed beasts follow, haul and breed.</span></div>
+        <div><b>Survive events</b><span>Your storyteller sends raids, traders, disease, weather and gifts. Watch the Chronicle (bottom-left) and the alert chips.</span></div>
+        <div><b>Cookie</b><span>Something round and helpful tends a wreck east of here. Send a colonist to investigate — she may be your fastest way home.</span></div>
+        <div><b>Saves</b><span>Reload mode: Save/Load anytime. Commitment: autosave at dawn only; when the last colonist falls, the save is erased.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRADE MODAL -->
+  <section id="tradeScreen" class="screen hidden">
+    <div class="modal-panel">
+      <div class="modal-head"><h2 id="tradeTitle">Trader</h2><button class="close-x" data-close="tradeScreen">✕</button></div>
+      <p class="modal-sub" id="tradeSub">Good prices today, friend.</p>
+      <div id="tradeList"></div>
+      <div id="tradeResult" class="trade-result"></div>
+    </div>
+  </section>
+
+  <!-- MENU MODAL -->
+  <section id="menuScreen" class="screen hidden">
+    <div class="modal-panel narrow">
+      <div class="modal-head"><h2>Colony menu</h2><button class="close-x" data-close="menuScreen">✕</button></div>
+      <div class="menu-btns">
+        <button id="mResume" class="big-btn small">▶ Back to colony</button>
+        <button id="mResearch" class="ghost-btn">Research</button>
+        <button id="mGoals" class="ghost-btn">Endings &amp; goals</button>
+        <button id="mHelp" class="ghost-btn">How to play</button>
+        <button id="mSave" class="ghost-btn">Save colony</button>
+        <button id="mLoad" class="ghost-btn">Load colony</button>
+        <button id="mNewGame" class="ghost-btn danger">Abandon &amp; new colony</button>
+        <a class="ghost-btn link-btn" href="./index.html">Exit to LAUA arena</a>
+      </div>
+      <p class="set-note" id="saveModeNote"></p>
+    </div>
+  </section>
+
+  <!-- ENDING / DEFEAT -->
+  <section id="endScreen" class="screen hidden">
+    <div class="modal-panel end-panel">
+      <div id="endEyebrow" class="setup-logo-eyebrow">★ THE TALE ENDS ★</div>
+      <h2 id="endTitle">The ship ascends</h2>
+      <p id="endText"></p>
+      <div class="final-grid" id="endStats"></div>
+      <button id="btnEndNew" class="big-btn">↻ New colony</button>
+      <a class="ghost-btn link-btn" href="./index.html">Back to LAUA arena</a>
+    </div>
+  </section>
+</div>
+<script type="module" src="./js/dice/main.js"></script>
+</body>
+</html>
